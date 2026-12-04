@@ -69,7 +69,26 @@
     const [sx,sy] = point(x,y,z);
     return `<text x="${sx}" y="${sy}" fill="${color}" font-family="Arial,sans-serif" font-weight="700" font-size="${size}" transform="rotate(20 ${sx} ${sy})">${text}</text>`;
   }
-  function tree(x,y,scale=1) {
+  // Cherry tree in blossom: light from the upper left like the other trees. The petals on the grass under
+// it and the falling ones are a small layer of their own (town-fun.js reads data-x/y/s), so they can move.
+function cherry(x,y,scale=1) {
+  const lobes=[[-17,-38,12,10],[-8,-52,14,11],[9,-55,13,10.5],[20,-42,12,10],[2,-40,17,10],[-1,-62,9,7]].map(([cx,cy,rx,ry])=>`<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#f5b6c9"/>`).join('');
+  const edge=[[-28,-40],[-26,-47],[-20,-58],[-12,-63],[-4,-69],[6,-66],[17,-61],[24,-53],[31,-43],[28,-34],[16,-31],[-6,-29],[-20,-30]]
+    .map(([cx,cy],i)=>`<circle cx="${cx}" cy="${cy}" r="${i%3?2.2:2.8}" fill="${(cx>=16&&cy>-62)||cy>-32?'#e994ae':'#f5b6c9'}"/>`).join('');
+  const dots=[[-21,-44],[-11,-35],[-4,-50],[5,-63],[16,-50],[23,-41],[-15,-56],[10,-37],[0,-43],[-24,-36],[19,-58],[-7,-62],[12,-46]]
+    .map(([cx,cy],i)=>`<circle cx="${cx}" cy="${cy}" r="${i%3?1.2:1.5}" fill="${i%2?'#fff6f9':'#d8708d'}"/>`).join('');
+  return `<g class="obj-tree obj-cherry" data-x="${x.toFixed(1)}" data-y="${y.toFixed(1)}" data-s="${scale}" transform="translate(${x} ${y}) scale(${scale})">
+    <ellipse cy="3" rx="25" ry="8.5" fill="#557138" opacity=".18"/>
+    <path d="M0 1C-1-9 1-16 0-24" stroke="#6b4a40" stroke-width="5.2" fill="none" stroke-linecap="round"/>
+    <path d="M0-21C-5-27-11-30-17-35M1-22C6-28 11-33 16-40M0-27C1-34 0-40-2-46" stroke="#6b4a40" stroke-width="2.8" fill="none" stroke-linecap="round"/>
+    ${lobes}
+    <path d="M31-43a12 10 0 0 1-12 9.5a17 10 0 0 1-17 6a17 10 0 0 1-14-4a13 6 0 0 0 26-2a12 10 0 0 0 13-14a12 10 0 0 1 4 4.5z" fill="#e994ae"/>
+    <path d="M21-62a13 10.5 0 0 1 1 10a12 10 0 0 1 9 9a12 10 0 0 1-9 8a12 10 0 0 0 2-14a13 10 0 0 0-3-13z" fill="#ec9fb7"/>
+    <ellipse cx="-19" cy="-42" rx="6" ry="3.6" fill="#fde3eb"/><ellipse cx="-10" cy="-57" rx="6.5" ry="3.6" fill="#fde3eb"/>
+    <ellipse cx="-2" cy="-65" rx="3.6" ry="2.2" fill="#fff0f4"/><ellipse cx="6" cy="-58" rx="4" ry="2.4" fill="#fbd4df"/>
+    ${edge}${dots}</g>`;
+}
+function tree(x,y,scale=1) {
     return `<g class="obj-tree" transform="translate(${x} ${y}) scale(${scale})"><ellipse cy="4" rx="17" ry="7" fill="#557138" opacity=".2"/><path d="M0 0v-35" stroke="#8f744b" stroke-width="5"/><ellipse cy="-38" rx="19" ry="29" fill="#88ad49"/><path d="M0-67a19 29 0 0 1 0 58" fill="#70923d"/><ellipse cx="-6" cy="-47" rx="5" ry="9" fill="#a6c563"/></g>`;
   }
   function building(kind,rise=0) {
@@ -218,33 +237,11 @@
   const groundFace = (points,color) => polygon(points.map(p=>ground(...p).join(',')).join(' '),color);
   const tile = (x,y,w,d,color) => groundFace([[x,y],[x+w,y],[x+w,y+d],[x,y+d]],color);
   const line = (a,b,color,width=2,dash='') => `<path d="M${ground(...a)}L${ground(...b)}" fill="none" stroke="${color}" stroke-width="${width}" ${dash ? `stroke-dasharray="${dash}"` : ''}/>`;
-  function shore(y) {
-    let d = `M${ground(0,y)}`;
-    for(let x=0;x<1100;x+=100) d+=`Q${ground(x+25,y-12)} ${ground(x+50,y)}T${ground(x+100,y)}`;
-    return d;
-  }
   let landscape = '';
-  // Diorama base: soil and water edges under the visible sides.
-  landscape += groundFace([[0,905,0],[1100,905,0],[1100,905,-30],[0,905,-30]],'#3e7b8d');
-  landscape += groundFace([[1100,760,0],[1100,905,0],[1100,905,-30],[1100,760,-30]],'#4b8b9d');
-  landscape += groundFace([[1100,0,0],[1100,760,0],[1100,760,-30],[1100,0,-30]],'#a48a67');
-  landscape += groundFace([[1100,0,0],[1100,760,0],[1100,760,-7],[1100,0,-7]],'#7f9a4c');
-  landscape += groundFace([[0,760],[1100,760],[1100,905],[0,905]],'#65aabb');
-  landscape += groundFace([[0,865],[1100,865],[1100,905],[0,905]],'#4f92a5');
-  landscape += `<g class="night-sea">
-    <defs><linearGradient id="sea-depth" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="1" gradientTransform="matrix(693 286 -77 45 ${ground(0,760).join(' ')})">
-      <stop offset="0" stop-color="#639f9e"/><stop offset=".52" stop-color="#397e93"/><stop offset=".8" stop-color="#285e83"/><stop offset="1" stop-color="#214b72"/>
-    </linearGradient></defs>
-    ${tile(0,760,1100,145,'url(#sea-depth)')}
-    ${groundFace([[0,905,0],[1100,905,0],[1100,905,-30],[0,905,-30]],'#193e57')}
-    ${groundFace([[1100,760,0],[1100,905,0],[1100,905,-30],[1100,760,-30]],'#24506a')}
-  </g>`;
-  const landEnd = 760, beachEnd = 809;
-  landscape += groundFace([[1100,landEnd],[1100,beachEnd],[1100,beachEnd,-30],[1100,landEnd,-30]],'#b49969');
-  landscape += `<path d="${shore(beachEnd)}L${ground(1100,landEnd)}L${ground(0,landEnd)}Z" fill="#edcf88"/>`;
-  landscape += `<g><path class="sea-wave" d="${shore(815)}" fill="none" stroke="#fff9e8" stroke-width="6"/><path class="sea-wave" d="${shore(855)}" fill="none" stroke="#b9e0df" stroke-width="2"/></g>`;
+  // The land is a rectangle; the beach, the shallows and the open sea around it are drawn by the
+  // sea section below (behind the town, coloured for the time of day).
+  const landEnd = 760;
   landscape += tile(0,0,1100,landEnd,'#9db466');
-  landscape += groundFace([[1100,0],[1100,landEnd],[1100,landEnd,-12],[1100,0,-12]],'#a7a991');
   for(const m of modules) landscape += tile(...m.lot);
   landscape += tile(534,652,228,84,'#a9c379');
   // The southern street ends at the campus, leaving its larger parcel uninterrupted.
@@ -279,9 +276,10 @@
     const p=ground(x,y);
     pond+=`<g transform="translate(${p})"><path d="M0 0L-2-20M3 0L7-16M-3 0L-8-13M1-2Q-10-13-11-7M3-1Q13-13 11-5" fill="none" stroke="#63834d" stroke-width="1.5" stroke-linecap="round"/><path d="M-2-20l-.5-5M7-16l1-4" stroke="#967344" stroke-width="3" stroke-linecap="round"/></g>`;
   }
-  for(const x of [44,76]) pond+=line([x,536,0],[x,536,10],'#7a7157',2.5)+line([x,548,0],[x,548,10],'#7a7157',2.5);
+  // Bench: the back legs run up to carry a two-slat backrest (drawn before the seat so the seat covers their feet).
+  for(const x of [44,76]) pond+=line([x,536,0],[x,536,25],'#7a7157',2.5)+line([x,548,0],[x,548,10],'#7a7157',2.5);
   pond+=groundFace([[40,535,10],[84,535,10],[84,549,10],[40,549,10]],'#bd965f');
-  pond+=groundFace([[40,535,17],[84,535,17],[84,535,25],[40,535,25]],'#caa674');
+  for(const [z0,z1] of [[14,18.5],[20,25]]) pond+=groundFace([[40,535,z0],[84,535,z0],[84,535,z1],[40,535,z1]],'#caa674');
   pond+=line([40,542,10.2],[84,542,10.2],'#997548',1);
   landscape+=pond+'</g>';
   // Promenade, small jetty, and beach furniture.
@@ -334,10 +332,11 @@
   // Upright things (trees, lamps, tower, cars) are drawn back to front by their ground y,
   // so a car on a street passes in front of the trees behind it and behind the ones in front.
   const props=[];
-  for (const [x,y,s] of [[22,220,.65],[385,180,.72],[535,195,.65],[745,345,.7],[877,210,.75],[1055,323,.6],[14,348,.6],[37,680,.8],[521,710,.7],[525,538,.65],[870,476,.6],[883,545,.6],[1098,470,.72],[565,705,.75],[751,665,.7],[430,110,.65]]) {
+  for (const [x,y,s] of [[22,220,.65],[385,180,.72],[535,195,.65],[745,345,.7],[877,210,.75],[1055,323,.6],[14,348,.6],[521,710,.7],[525,538,.65],[870,476,.6],[883,545,.6],[1098,470,.72],[565,705,.75],[751,665,.7],[430,110,.65]]) {
     const p=ground(x,y);
     props.push([y,tree(p[0],p[1],s)]);
   }
+  { const p=ground(63,658); props.push([658,cherry(p[0],p[1],1.09)]); }   // between the circus and Huygens
   for(const [x,y] of [[414,177],[893,326],[549,649],[878,652]]) {
     const p=ground(x,y);
     props.push([y,`<g class="obj-lamp" transform="translate(${p})"><ellipse cy="3" rx="8" ry="3" fill="#687750" opacity=".3"/><path d="M0 0v-48h10" fill="none" stroke="#5d645c" stroke-width="3"/><circle cx="10" cy="-47" r="5" fill="#ffe5a2"/></g>`]);
@@ -526,7 +525,7 @@
   const NS='http://www.w3.org/2000/svg';
   const toRoot=(el,root)=>root.getScreenCTM().inverse().multiply(el.parentNode.getScreenCTM());
   const wrap=(el,m)=>{const g=document.createElementNS(NS,'g');g.setAttribute('transform',`matrix(${m.a} ${m.b} ${m.c} ${m.d} ${m.e} ${m.f})`);g.append(el);return g;};
-  // ground parts (waves, ripples, ducks): a small SVG cut to the part's area, positioned in map %
+  // ground parts (ripples, ducks, jetty): a small SVG cut to the part's area, positioned in map %
   function groundSprite(el,root,rr,pad){
     const r=el.getBoundingClientRect(), k=1200/rr.width;
     const x=(r.left-rr.left)*k-pad, y=(r.top-rr.top)*k-pad, w=r.width*k+2*pad, h=r.height*k+2*pad;
@@ -537,7 +536,7 @@
   }
   const groundSvg=map.querySelector('.town-ground'), after=groundSvg.nextSibling;
   const groundBounds=groundSvg.getBoundingClientRect(), sprites=[];
-  for(const [sel,pad] of [['.sea-wave',8],['.pond-ripple',6],['.pond-duck',14],['.jetty',6]])   // jetty last: above the waves
+  for(const [sel,pad] of [['.pond-ripple',6],['.pond-duck',14],['.jetty',6]])
     groundSvg.querySelectorAll(sel).forEach(el=>sprites.push(groundSprite(el,groundSvg,groundBounds,pad)));
   for(const {el,m,sp} of sprites){
     sp.append(wrap(el,m));
@@ -614,7 +613,7 @@
 
   // Glints on the sea
   const G=(x,y)=>[480+.63*x-.53*y,140+.26*x+.31*y];
-  let glints='';for(let i=0;i<22;i++){const x=40+rnd()*1020,y=790+rnd()*100,[px,py]=G(x,y),w=6+rnd()*14;glints+=`<path class="glint" d="M${(px-w/2).toFixed(1)} ${py.toFixed(1)}h${w.toFixed(1)}" style="animation-delay:${(rnd()*3).toFixed(1)}s"/>`;}
+  let glints='';for(let i=0;i<22;i++){const x=40+rnd()*1020,y=960+rnd()*110,[px,py]=G(x,y),w=6+rnd()*14;glints+=`<path class="glint" d="M${(px-w/2).toFixed(1)} ${py.toFixed(1)}h${w.toFixed(1)}" style="animation-delay:${(rnd()*3).toFixed(1)}s"/>`;}
   // (No light wash over the island: a pale overlay made the buildings read as translucent.
   //  The scene colour filter alone carries the dusk and night tint.)
   // The glints move, so they get their own layer; the wash above is static and blends once.
@@ -623,16 +622,138 @@
   gl.innerHTML=`<g class="glints-warm">${glints}</g>`;
   map.insertBefore(gl,map.querySelector('.town-sprite'));
 
+  // ---------- The sea around the island ----------
+  // The land is a rectangle (x 0..1100, y 0..760). The beach follows an irregular coastline around it
+  // (map units, clockwise from the north corner); along the harbour on the east side it is a stone dike.
+  // Offshore things (shallows, beach, dike, islets, boats, lighthouse) are one static layer behind the
+  // town, in map space so they zoom with the camera. The open water and the horizon belong to the sky
+  // (screen space), so the sea always fills the screen. Both are recoloured when the light changes.
+  const DIKE=[70,650], HORIZON_Y=72;            // horizon: 72 map units below the map's top edge
+  const COAST=[[-30,-36],[60,-30],[180,-24],[300,-46],[400,-76],[500,-60],[585,-26],[720,-18],[840,-24],[930,-52],[1010,-44],[1080,-22],[1126,6],
+    [1124,DIKE[0]],[1124,200],[1124,350],[1124,500],[1124,DIKE[1]],
+    [1138,678],[1164,732],[1152,794],[1108,832],[1040,840],[950,830],[870,852],[790,868],[710,852],[635,826],[560,806],[505,797],[455,797],[400,808],
+    [320,834],[240,862],[160,884],[80,882],[10,862],[-48,824],[-80,764],[-84,700],[-64,640],[-38,580],[-32,505],[-52,436],[-86,372],[-82,300],[-48,240],[-28,170],[-32,100],[-48,40]];
+  const coastNormal=COAST.map((p,i)=>{const a=COAST[(i-1+COAST.length)%COAST.length], b=COAST[(i+1)%COAST.length], tx=b[0]-a[0], ty=b[1]-a[1], l=Math.hypot(tx,ty)||1; return [ty/l,-tx/l];});
+  const coastAt=(o,z)=>COAST.map(([x,y],i)=>ground(x+coastNormal[i][0]*o,y+coastNormal[i][1]*o,z));
+  const loop=S=>{const m=S.length, f=v=>v.toFixed(1); let d=`M${f(S[0][0])},${f(S[0][1])}`;     // closed Catmull-Rom curve
+    for(let i=0;i<m;i++){const p0=S[(i-1+m)%m],p1=S[i],p2=S[(i+1)%m],p3=S[(i+2)%m];
+      d+=`C${f(p1[0]+(p2[0]-p0[0])/6)},${f(p1[1]+(p2[1]-p0[1])/6)} ${f(p2[0]-(p3[0]-p1[0])/6)},${f(p2[1]-(p3[1]-p1[1])/6)} ${f(p2[0])},${f(p2[1])}`;}
+    return d+'Z';};
+  const COAST_D=loop(coastAt(0,-5)), KEEP_OUT_D=loop(coastAt(60,-6));
+  const keepOut=new Path2D(KEEP_OUT_D), probe=document.createElement('canvas').getContext('2d');
+  const offshore=(x,y)=>!probe.isPointInPath(keepOut,x,y);
+  // colours: day, dusk and night versions mixed by the current light
+  let kd=-1, kn=-1;
+  const mixC=(a,b,t)=>a.map((v,i)=>Math.round(v+(b[i]-v)*t));
+  const tint=(day,dusk,night)=>`rgb(${mixC(mixC(day,dusk,kd),night,kn).join(',')})`;
+
+  const seaSvg=document.createElementNS(NS,'svg'); seaSvg.setAttribute('viewBox','0 0 1200 800'); seaSvg.setAttribute('class','town-sea'); seaSvg.setAttribute('aria-hidden','true');
+  const swash=[0,1].map(()=>{const e=document.createElementNS(NS,'svg'); e.setAttribute('viewBox','0 0 1200 800'); e.setAttribute('class','town-swash'); e.setAttribute('aria-hidden','true'); return e;});
+  const beam=document.createElement('div'); beam.className='town-beam'; beam.setAttribute('aria-hidden','true');
+  map.prepend(seaSvg,...swash,beam);
+  const ocean=document.createElement('div'); ocean.className='town-ocean';
+  const skyDeco=document.createElementNS(NS,'svg'); skyDeco.setAttribute('class','town-sky-deco');
+  sky.append(ocean,skyDeco);
+  // wave dashes: fixed places on the open water (screen-sized area around the island only)
+  const dashes=[]; { let sd=5; const r=()=>((sd=sd*16807%2147483647)/2147483647);
+    for(let i=0;i<260&&dashes.length<80;i++){ const x=-420+r()*1840, y=HORIZON_Y+18+r()*(1050-HORIZON_Y-18);
+      if(offshore(x,y)) dashes.push([x,y,6+r()*16]); } }
+  function paintSea(){
+    const P=(...pts)=>pts.map(p=>ground(...p).map(v=>v.toFixed(1)).join(',')).join(' ');
+    const sandC=tint([236,211,148],[236,190,150],[96,94,96]), wetC=tint([214,188,128],[214,166,136],[78,78,84]);
+    const shallow=tint([146,222,222],[196,150,150],[40,56,92]), grassC=tint([150,182,96],[160,160,100],[60,78,62]);
+    const dikeC=tint([185,187,159],[196,170,150],[70,74,80]), rockC=tint([143,147,138],[150,128,120],[56,60,68]);
+    const foam=`stroke="#f4fbfd" stroke-opacity="${(.85-.45*kn).toFixed(2)}"`;
+    let sd=3; const r=()=>((sd=sd*16807%2147483647)/2147483647);
+    let h=`<defs><filter id="sea-shallows" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="14"/></filter></defs>`;
+    h+=`<path d="${loop(coastAt(70,-6))}" fill="${shallow}" opacity=".55" filter="url(#sea-shallows)"/>`;
+    h+=`<path d="${loop(coastAt(26,-6))}" fill="${shallow}" opacity=".8" filter="url(#sea-shallows)"/>`;
+    h+=dashes.map(([x,y,w])=>{const [a,b]=ground(x,y,-6);return `<path d="M${(a-w/2).toFixed(1)} ${b.toFixed(1)}q${(w/2).toFixed(1)} -2.5 ${w.toFixed(1)} 0"/>`;}).join('')
+      .replace(/^/,`<g fill="none" stroke="#f2fafc" stroke-opacity="${(.55-.35*kn).toFixed(2)}" stroke-width="1.6" stroke-linecap="round">`)+'</g>';
+    // beach: foam on the waterline, wet sand, dry sand, then grass creeping over the far edges of the land
+    h+=`<path d="${COAST_D}" fill="none" ${foam} stroke-width="13" stroke-linejoin="round"/>`;
+    h+=`<path d="${COAST_D}" fill="${sandC}" stroke="${wetC}" stroke-width="7" stroke-linejoin="round"/>`;
+    let dn=`M${ground(0,760)}`;
+    for(let y=760;y>=0;y-=38) dn+=`Q${ground(-10-r()*8,y-19,1)} ${ground(-2,y-38)}`;
+    for(let x=0;x<=1100;x+=40) dn+=`Q${ground(x+20,-10-r()*8,1)} ${ground(x+40,-2)}`;
+    h+=`<path d="${dn}L${ground(1100,0)}L${ground(0,0)}Z" fill="${grassC}"/>`;
+    // the dike along the harbour, with rock heads at both ends
+    h+=`<polygon points="${P([1100,DIKE[0],0],[1100,DIKE[1],0],[1124,DIKE[1],-8],[1124,DIKE[0],-8])}" fill="${dikeC}"/>`;
+    for(let y=DIKE[0]+30;y<DIKE[1];y+=48) h+=`<path d="M${ground(1101,y)}L${ground(1123,y+6,-8)}" stroke="${rockC}" stroke-width="1.4"/>`;
+    const rock=(x,y,a,b)=>{const [px,py]=ground(x,y,-8);return `<ellipse cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" rx="${a.toFixed(1)}" ry="${b.toFixed(1)}" fill="${rockC}"/>`;};
+    for(let i=0;i<24;i++) h+=rock(1126+r()*8,DIKE[0]+r()*(DIKE[1]-DIKE[0]),3+r()*4,2+r()*2);
+    for(const yE of DIKE) for(let i=0;i<5;i++) h+=rock(1118+r()*16,yE+(r()-.5)*22,4+r()*4,2.5+r()*2);
+    h+=`<path d="M${ground(1128,DIKE[0],-8)}L${ground(1128,DIKE[1],-8)}" ${foam} stroke-width="2.4" fill="none" stroke-linecap="round"/>`;
+    // offshore: two islets, a buoy, a sailboat and a lighthouse on a rock
+    const at=(x,y,z=-6)=>{const [a,b]=ground(x,y,z);return `translate(${a.toFixed(1)} ${b.toFixed(1)})`;};
+    const islet=(x,y,sc)=>`<g transform="${at(x,y)} scale(${sc})"><ellipse rx="44" ry="18" fill="${shallow}" opacity=".7"/><ellipse rx="30" ry="12" fill="${sandC}"/><ellipse cy="-3" rx="20" ry="8" fill="${grassC}"/><path d="M0-4v-18" stroke="${tint([122,96,62],[122,96,62],[60,52,50])}" stroke-width="3"/><ellipse cy="-26" rx="10" ry="9" fill="${tint([116,160,70],[130,140,80],[50,70,56])}"/></g>`;
+    h+=islet(1350,200,.8)+islet(1500,980,.8);
+    h+=`<g transform="${at(-40,1020)}"><ellipse cy="2" rx="9" ry="3" fill="#fff" opacity=".35"/><path d="M-4 0h8l-2-10h-4z" fill="#e8483b"/><path d="M-2.4 -6h4.8" stroke="#fff" stroke-width="1.6"/><circle cy="-12" r="1.8" fill="${kn>.5?'#ffd27a':'#c9463b'}"/></g>`;
+    h+=`<g transform="${at(320,1380)} scale(1.4)"><path d="M-14 0q14 6 28 0l-3 4h-22z" fill="${tint([122,90,58],[122,90,58],[50,44,46])}"/><path d="M0 -1v-28" stroke="#5a4632" stroke-width="1.2"/><path d="M1 -28l14 24h-14z" fill="${tint([250,248,240],[250,226,206],[150,156,180])}"/><path d="M-1 -26l-11 22h11z" fill="${tint([232,236,236],[236,214,200],[130,136,160])}"/></g>`;
+    const lit=kn>.4;
+    h+=`<g transform="${at(-210,1150,-8)}">
+      <ellipse cy="6" rx="58" ry="20" fill="${shallow}" opacity=".7"/>
+      <path d="M-46 4q8-20 30-22q22-8 40 2q16 4 20 20q-46 14-90 0z" fill="${rockC}"/><path d="M-30 -8q20-10 44-4" stroke="#fff" stroke-opacity=".15" stroke-width="3" fill="none"/>
+      <path d="M-12 -10l3-64h18l3 64z" fill="${tint([246,242,234],[246,226,214],[150,150,166])}"/><path d="M-11.3 -26h22.6l-.7-14h-21.2zM-10 -54h20l-.4-10h-19.2z" fill="${tint([217,70,59],[214,82,70],[110,50,60])}"/>
+      <path d="M0 -10l3-64h6l3 64z" fill="#000" opacity=".08"/>
+      <rect x="-11" y="-80" width="22" height="6" rx="1" fill="#3a3f47"/><rect x="-7" y="-92" width="14" height="12" fill="${lit?'#ffe9a8':tint([207,230,239],[230,214,206],[120,130,160])}"/>
+      <path d="M-9 -92h18l-9-9z" fill="#3a3f47"/>${lit?'<circle cy="-86" r="14" fill="#fff3c4" opacity=".5"/>':''}</g>`;
+    h+=`<path class="sea-keepout" d="${KEEP_OUT_D}" fill="none"/>`;   // the whale keeps out of this (town-fun.js)
+    seaSvg.innerHTML=h;
+    const sw=(o,w,op)=>`<path d="${loop(coastAt(o,-6))}" fill="none" stroke="#e9f7f8" stroke-opacity="${op.toFixed(2)}" stroke-width="${w}"/>`;
+    swash[0].innerHTML=sw(16,1.6,.6-.3*kn); swash[1].innerHTML=sw(38,1.2,.35-.2*kn);
+    const [bx,by]=ground(-210,1150,-8); beam.style.left=bx/12+'%'; beam.style.top=(by-86)/8+'%';
+    const deep=tint([72,146,176],[96,96,136],[22,30,58]);
+    ocean.style.backgroundColor=deep;
+    ocean.style.backgroundImage=`linear-gradient(180deg,${tint([184,225,238],[243,190,160],[52,66,104])} 0%,${tint([104,180,206],[170,140,160],[34,46,80])} 28%,${deep} 100%)`;
+  }
+  // Horizon, far shore, a distant sail, gulls, and the sun's or moon's path on the water (screen space)
+  let horizon=0;
+  function measureHorizon(){
+    if(map.classList.contains('is-zoomed')||!map.offsetParent) return;   // measured on the un-zoomed layout
+    const vp=map.offsetParent, sr=sky.getBoundingClientRect(), vr=vp.getBoundingClientRect(), k=map.offsetWidth/1200;
+    horizon=Math.max(24, vr.top-sr.top+map.offsetTop-vp.scrollTop+HORIZON_Y*k);
+    town.style.setProperty('--horizon',horizon.toFixed(1)+'px');
+  }
+  function paintSky(){
+    measureHorizon();
+    const W=sky.clientWidth, H=sky.clientHeight, hz=horizon; if(!W) return;
+    let sd=9; const r=()=>((sd=sd*16807%2147483647)/2147483647);
+    const far=tint([169,198,207],[201,160,160],[46,58,92]), far2=tint([155,187,196],[186,146,150],[40,50,82]);
+    // far hills, kept clear of where the sun and moon rise and set (at the ends of their tracks): on a wide
+    // screen beyond the sunrise point on the right; on a phone, whose track spans the width, low in the middle
+    const narrow=W<701, [ha,hb,hh]=narrow?[.34,.66,18]:[.8,1,30], X=f=>(ha+(hb-ha)*f)*W, Y=f=>hz-hh*f;
+    let o=`<path d="M${X(0)} ${hz}Q${X(.107)} ${Y(.72)} ${X(.214)} ${Y(.5)}T${X(.429)} ${Y(.83)}Q${X(.571)} ${Y(1)} ${X(.679)} ${Y(.39)}T${X(1)} ${Y(.55)}V${hz}Z" fill="${far}"/>
+      <path d="M${X(.286)} ${hz}Q${X(.393)} ${Y(.33)} ${X(.5)} ${Y(.22)}T${X(.75)} ${hz}Z" fill="${far2}"/>${narrow?'':`<path d="M${W*.42} ${hz}q12-9 26-6t30 6z" fill="${far}"/>`}`;
+    if(kn<.5) o+=`<g transform="translate(${W*.6} ${hz-2})"><path d="M0 0l8-15v15z" fill="#fff"/><path d="M-3 1h14l-2 3h-10z" fill="#7a5a3a"/></g>
+      <g transform="translate(${W*.53} ${hz-34})" stroke="${tint([90,106,120],[110,80,90],[150,160,190])}" stroke-width="1.3" fill="none"><path d="M0 0q4-4 8 0q4-4 8 0"/><path d="M24 -9q3-3 6 0q3-3 6 0"/></g>`;
+    const path=(el,color,op,n)=>{ const b=el.getBoundingClientRect(), x=b.left+b.width/2-sky.getBoundingClientRect().left; let p='';
+      for(let i=0;i<n;i++){const t=i/n, y=hz+6+t*t*(H-hz), w=6+t*90*(.5+r()), jx=(r()-.5)*(12+t*80);
+        p+=`<path d="M${(x+jx-w/2).toFixed(1)} ${y.toFixed(1)}h${w.toFixed(1)}" stroke="${color}" stroke-opacity="${(op*(1-t*.6)*(.5+r()*.5)).toFixed(2)}" stroke-width="${(1.2+t*2.2).toFixed(1)}" stroke-linecap="round"/>`;}
+      return p; };
+    const sunEl=sky.querySelector('.town-sun'), moonEl=sky.querySelector('.town-moon');
+    if(kd>.15) o+=path(sunEl,'#ffd08a',kd,46);
+    if(kn>.5&&+getComputedStyle(town).getPropertyValue('--k-moon')>.2) o+=path(moonEl,'#eef2ff',.8,36);
+    skyDeco.setAttribute('viewBox',`0 0 ${W} ${H}`); skyDeco.innerHTML=o;
+  }
+  sky.querySelector('.town-sun').addEventListener('transitionend',e=>{ if(e.propertyName==='left'||e.propertyName==='top') paintSky(); });
+  sky.querySelector('.town-moon').addEventListener('transitionend',e=>{ if(e.propertyName==='left'||e.propertyName==='top') paintSky(); });
+  new ResizeObserver(paintSky).observe(town);
+  new ResizeObserver(paintSky).observe(map);
+  function recolourSea(d,n){ if(Math.abs(d-kd)<.02&&Math.abs(n-kn)<.02) return paintSky(); kd=d; kn=n; paintSea(); paintSky(); }
+
   function update(){
+    measureHorizon();
     const t=now(), {alt:e,az,lon:sunLon}=sunPos(t), moon=moonPos(t), ph=moonShape(moon.lon-sunLon);
     const kNight=1-smooth(-9,-1,e), kDusk=smooth(-7,-1,e)*(1-smooth(2,10,e)), kSun=smooth(-2,1.5,e), kLight=1-smooth(-6,5,e);
     const set=(k,v)=>town.style.setProperty(k,v);
     set('--k-night',kNight.toFixed(3)); set('--k-dusk',kDusk.toFixed(3)); set('--k-sun',kSun.toFixed(3)); set('--k-light',kLight.toFixed(3));
     function placeInSky(name, altitude, azimuth) {
       const east = (1 + Math.cos(altitude * RAD) * Math.sin(azimuth * RAD)) / 2;
-      const height = Math.max(0, altitude) / 90;
+      // 0 on the horizon, 1 high in the sky band; rises quickly so a low winter noon sun still stands clear of the sea
+      const height = Math.sqrt(Math.min(1, Math.max(0, altitude) / 45));
       set('--' + name + '-x', (6 + 88 * east).toFixed(1) + '%');
-      set('--' + name + '-y', (48 - 42 * height).toFixed(1) + '%');
+      set('--' + name + '-y', horizon ? (horizon - (horizon - 28) * height).toFixed(1) + 'px' : (48 - 42 * height).toFixed(1) + '%');
       set('--' + name + '-height', height);
       set('--' + name + '-u', east.toFixed(4));
     }
@@ -651,6 +772,7 @@
     town.classList.toggle('no-camp-light', kLight === 0);
     for(const [el,th] of lights) el.classList.toggle('on',kLight>th);
     town.dataset.sun=e.toFixed(1);
+    recolourSea(kDusk,kNight);
   }
   update(); setInterval(update,60000);
 

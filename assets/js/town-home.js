@@ -68,6 +68,10 @@
     const ox=map.offsetLeft+map.offsetParent.getBoundingClientRect().left, oy=map.offsetTop+map.offsetParent.getBoundingClientRect().top;
     map.style.transformOrigin='0 0';
     map.style.transform=`translate(${tx-ox-bx*s}px, ${ty-oy-by*s}px) scale(${s})`;
+    // the sea line follows the camera, so the horizon stays at the same place relative to the island
+    const hz=72*map.offsetWidth/1200;
+    town.style.setProperty('--sea-time','.8s');
+    town.style.setProperty('--sea-shift',((ty-by*s+hz*s)-(oy+hz)).toFixed(1)+'px');
     map.querySelectorAll('.town-building').forEach(x=>x.classList.toggle('is-focus',x===b));
     map.classList.add('is-zoomed');
   }
@@ -78,7 +82,9 @@
       const travel=Math.hypot(pose.e,pose.f)/Math.max(1,innerWidth);
       const duration=440+Math.round(200*Math.min(1,Math.max(0,(travel-.15)/.7)));
       map.style.setProperty('--town-return-time',duration+'ms');
+      town.style.setProperty('--sea-time',duration+'ms');
     }
+    town.style.setProperty('--sea-shift','0px');
     map.style.transform='';
     map.classList.remove('is-zoomed');
     map.querySelectorAll('.is-focus').forEach(x=>x.classList.remove('is-focus'));
@@ -111,20 +117,16 @@
   window.addEventListener('popstate',()=>{ const id=location.hash.slice(1); if(id) go(id); else closePanel(true); });
 
   setMode(mode);
-  const windmill = map.querySelector('.town-art-windmill');
-  const tower = map.querySelector('.town-art-erasmus');
   const sky = town.querySelector('.town-sky');
+  // The sun and moon run from just below the masthead (or the card on phones) down to the horizon.
   function fitSkyTracks() {
     if (!body.classList.contains('town-home') || map.classList.contains('is-zoomed')) return;
     const mobile = matchMedia('(max-width: 700px)').matches;
-    const roof = (mobile ? tower : windmill).getBoundingClientRect().top;
     const skyTop = sky.getBoundingClientRect().top;
     const upperEdge = mobile ? card.getBoundingClientRect().bottom : document.querySelector('.masthead').getBoundingClientRect().bottom;
     for (const name of ['sun', 'moon']) {
       const clearance = sky.querySelector('.town-' + name).offsetHeight / 2 + 8;
-      const high = upperEdge - skyTop + clearance;
-      town.style.setProperty('--' + name + '-high', high + 'px');
-      town.style.setProperty('--' + name + '-travel', Math.max(0, roof - skyTop - clearance - high) + 'px');
+      town.style.setProperty('--' + name + '-high', (upperEdge - skyTop + clearance) + 'px');
     }
   }
   const skyResize = new ResizeObserver(fitSkyTracks);

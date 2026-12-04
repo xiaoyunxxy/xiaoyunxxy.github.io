@@ -13,7 +13,7 @@ body.town-home:has(#town.is-dark) .navicon, body.town-home:has(#town.is-dark) .n
 body.town-home #town { position: fixed; inset: 0; margin: 0 !important; padding: 0 !important; border: 0; border-radius: 0; z-index: 10; }
 body.town-home #town > .town-header { display: none; }
 body.town-home .town-viewport { position: absolute !important; inset: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }
-body.town-home #town #town-map { width: min(80vw, 128vh); min-width: 0; margin: 6vh 0 0 calc(14vw + 40px) !important; transition: transform .8s cubic-bezier(.2,.7,.2,1); will-change: transform; }
+body.town-home #town #town-map { width: min(74vw, 120vh); min-width: 0; margin: 6vh 0 0 18vw !important; transition: transform .8s cubic-bezier(.2,.7,.2,1); will-change: transform; }
 body.town-home #town-map.is-zoomed .town-building:not(.is-focus) > svg:first-child { opacity: .82; }
 body.town-home #town #town-map:not(.is-zoomed) { transition-duration: var(--town-return-time, 440ms); }
 
@@ -83,13 +83,21 @@ body.town-home #town-dialog .town-dialog-header { padding-top: 28px; }
     left: calc(var(--track-start) + (76% - var(--track-start)) * var(--track-u));
   }
 }
+/* ... and they rise from / set into the sea at the horizon (--horizon is set by town.js) */
 body.town-home .town-sun {
   --track-u: var(--sun-u, .5);
-  top: calc(var(--sun-high, 84px) + var(--sun-travel, 80px) * (1 - var(--sun-height, 0)));
+  top: calc(var(--sun-high, 84px) + (var(--horizon, 240px) - var(--sun-high, 84px)) * (1 - var(--sun-height, 0)));
 }
 body.town-home .town-moon {
   --track-u: var(--moon-u, .9);
-  top: calc(var(--moon-high, 84px) + var(--moon-travel, 80px) * (1 - var(--moon-height, 0)));
+  top: calc(var(--moon-high, 84px) + (var(--horizon, 240px) - var(--moon-high, 84px)) * (1 - var(--moon-height, 0)));
+}
+/* the dusk glow sits where the sun actually is */
+body.town-home .sky-dusk { --glow-y: calc(var(--sun-high, 84px) + (var(--horizon, 240px) - var(--sun-high, 84px)) * (1 - var(--sun-height, 0))); }
+@media (min-width: 701px) { body.town-home .sky-dusk { --glow-x: calc(max(420px, 33%) + (76% - max(420px, 33%)) * var(--sun-u, .5)); } }
+/* clouds stay in the sky band above the horizon */
+@media (min-width: 701px) {
+  body.town-home .town-cloud.c1 { top: 7%; } body.town-home .town-cloud.c2 { top: 12%; } body.town-home .town-cloud.c3 { top: 16%; }
 }
 
 /* Compact card: tighter chips so the card stays narrow and each news item fits on one line */
